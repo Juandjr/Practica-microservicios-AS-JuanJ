@@ -7,10 +7,10 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: "123456"
     volumes:
-      - postgres_data: /var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     networks:
       - microservices-network
-    healtcheck:
+    healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d cliente"]
       interval: 10s
       timeout: 5s
@@ -19,14 +19,14 @@ services:
     restart: unless-stopped
 
   mongodb:
-    image: mongo:7
+    image: mongo:8
     container_name: mongodb
     volumes:
-      - mongodb_data:/datadb
+      - mongodb_data:/data/db
     networks:
       - microservices-network
-    healtcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommunity"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -38,7 +38,7 @@ services:
       context: ./servicio-cliente/
       dockerfile: Dockerfile
     container_name: servicio-cliente
-    environments:
+    environment:
       DB_NAME: cliente
       DB_USERNAME: postgres
       DB_PASSWORD: 123456
@@ -56,9 +56,9 @@ services:
       context: ./servicio-producto/
       dockerfile: Dockerfile
     container_name: servicio-producto
-    environments:
-      DATABASE_URL: sqlite:////app/data/producto.db
-    volumens:
+    environment:
+      DATABASE_URL: "sqlite:////app/data/producto.db"
+    volumes:
       - ./servicio-producto/data:/app/data
     networks:
       - microservices-network
@@ -69,11 +69,11 @@ services:
       context: ./servicio-factura/
       dockerfile: Dockerfile
     container_name: servicio-factura
-    environments:
+    environment:
       DATABASE_URL: "mongodb://mongodb:27017/factura"
       PORT: 3003
-      URL_SERVICE: "http://servicio-producto:3002/api/productos"
-      URL_CLIENTES: "http//servicio-cliente:3001/api/clientes"
+      PRODUCTOS_URL: "http://servicio-producto:3002/api/productos"
+      URL_CLIENTES: "http://servicio-cliente:3001/api/clientes"
     depends_on:
       mongodb:
         condition: service_healthy
@@ -88,22 +88,26 @@ services:
     container_name: api-gateway
     ports:
       - "3000:3000"
-    environments:
+    environment:
       SERVER_PORT: 3000
-      CLIENTE_SERVICE_UR: http://servicio-cliente:3001
-      PRODUCTO_SERVICE_URL: http://servicio-producto:3002
-      FACTURA_SERVICE_URL: http://servicio-service:3003
+      CLIENTE_SERVICE_URL: "http://servicio-cliente:3001"
+      PRODUCTO_SERVICE_URL: "http://servicio-producto:3002"
+      FACTURA_SERVICE_URL: "http://servicio-factura:3003"
     depends_on:
       servicio-cliente:
+        condition: service_started
+      servicio-producto:
+        condition: service_started
+      servicio-factura:
         condition: service_started
     networks:
       - microservices-network
     restart: unless-stopped
 
-networks:
-  microservices-networks:
-    drivers: bridge
-
 volumes:
   postgres_data:
   mongodb_data:
+
+networks:
+  microservices-network:
+    driver: bridge

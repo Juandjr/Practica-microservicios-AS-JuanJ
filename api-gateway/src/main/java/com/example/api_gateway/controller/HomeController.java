@@ -15,6 +15,11 @@ public class HomeController {
                         "clientes", "/api/clientes",
                         "productos", "/api/productos",
                         "facturas", "/api/facturas"
+                ),
+                "documentacion", Map.of(
+                        "clientes", "/docs/clientes/",
+                        "productos", "/docs/productos",
+                        "facturas", "/docs/facturas"
                 )
         );
     }

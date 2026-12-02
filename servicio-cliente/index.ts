@@ -1,4 +1,6 @@
 import fastify from "fastify";
+import swagger from "@fastify/swagger";
+import swaggerUi from "@fastify/swagger-ui";
 import { sequelize } from "./src/config/database";
 import { clienteRouter } from "./src/routes/cliente.router";
 
@@ -7,6 +9,18 @@ const app = fastify({
   logger: true,
 });
 
+app.register(swagger, {
+  openapi: {
+    info: {
+      title: "Servicio de clientes",
+      description: "API para consultar y administrar clientes",
+      version: "1.0.0",
+    },
+  },
+});
+app.register(swaggerUi, {
+  routePrefix: "/docs/clientes",
+});
 app.register(clienteRouter, { prefix: "/api" });
 
 const iniciar = async () => {
